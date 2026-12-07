@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>116 新春團拜｜報名統計（承辦人）</title>
+<style>
+:root{--red:#9b1c1c;--gold:#d4a017;--cream:#fff8ec;--ink:#2b2118;--mute:#7a6a58;--line:#ecdcc4;--ok:#1e7b4a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;font-size:17px;line-height:1.55}
+header{background:linear-gradient(160deg,var(--red),#6e1010);color:#fff;padding:18px 16px;border-bottom:4px solid var(--gold)}
+header h1{margin:0;font-size:22px}
+header p{margin:4px 0 0;opacity:.85;font-size:14px}
+.wrap{max-width:1100px;margin:0 auto;padding:6px 12px 50px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.kpi small{color:var(--mute);font-size:14px;display:block}
+.kpi b{font-size:30px;color:var(--red);font-variant-numeric:tabular-nums}
+.kpi span{font-size:14px;color:var(--mute)}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:14px;overflow:auto}
+.card h2{margin:0 0 8px;font-size:19px;color:var(--red)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:center;white-space:nowrap}
+th{background:#f8ecd9;font-size:15px}
+tr.tot td{background:#fff3e0;font-weight:700}
+td.l{text-align:left}
+td.z{color:#c9b9a5}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+select,input{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:#fffdf9}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:8px 14px;background:var(--red);color:#fff;font-weight:700}
+button.g{background:#fff;color:var(--red);border:2px solid var(--red)}
+.v{color:var(--ok);font-weight:700}
+.msg{text-align:center;padding:40px 10px;color:var(--mute)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}}
+.grid2 .card{margin-top:0}
+.foot{color:var(--mute);font-size:13px;text-align:center;margin-top:20px}
+</style>
+</head>
+<body>
+<header>
+  <h1>116 新春團拜｜服務＆表演人員 報名統計</h1>
+  <p id="upd">讀取中…</p>
+</header>
+<div class="wrap">
+  <div id="msg" class="msg">讀取中…</div>
+  <div id="main" hidden>
+    <div class="kpis" id="kpis"></div>
+
+    <div class="card"><h2>🍱 用餐人數（各區）</h2><div id="tMeal"></div></div>
+    <div class="grid2" style="margin-top:14px">
+      <div class="card"><h2>🛏 2/9 留宿（乾坤分開，向公關處申請寢室）</h2><div id="tStay"></div></div>
+      <div class="card"><h2>📋 各場次出席（各區）</h2><div id="tAtt"></div></div>
+    </div>
+    <div class="card"><h2>👥 各組人數</h2><div id="tGroup"></div></div>
+
+    <div class="card">
+      <h2>📝 報名名單</h2>
+      <div class="tools">
+        <select id="fU"><option value="">全部單位</option></select>
+        <select id="fG"><option value="">全部組別</option></select>
+        <select id="fX"><option value="">全部</option><option value="2/9留宿">只看留宿</option>
+          <option value="2/9總彩排出席">只看 2/9 出席</option><option value="2/10團拜出席">只看 2/10 出席</option></select>
+        <input id="fQ" placeholder="搜尋姓名" size="8">
+        <button id="csv" class="g">下載 Excel 用 CSV</button>
+        <span id="cnt" style="color:var(--mute);font-size:14px"></span>
+      </div>
+      <div id="tList"></div>
+    </div>
+    <p class="foot">每 3 分鐘自動更新。本頁含個資（姓名、手機），網址請勿外傳。</p>
+  </div>
+</div>
+
+<script>
+const GAS_URL = "";   // 與報名網頁同一個網址
+const UNITS  = ["天龍","天選","至善","光輝","天如","天儲","天隆","德容","參健"];
+const GROUPS = ["點傳師","影音組","表演組","其他工作人員"];
+const MEALS  = ["2/9午餐","2/9晚餐","2/10早餐","2/10午餐"];
+const ATT    = [["技術彩排出席","技術彩排"],["1/23彩排出席","1/23 彩排"],["2/9總彩排出席","2/9 總彩排"],["2/10團拜出席","2/10 團拜"]];
+const ALL    = ["技術彩排出席","1/23彩排出席","2/9總彩排出席","2/9午餐","2/9晚餐","2/9留宿","2/10團拜出席","2/10早餐","2/10午餐"];
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const yes = (r,k) => r[k] === "是";
+let rows = [];
+
+function key(){ const m = location.hash.match(/k=([^&]+)/); return m ? decodeURIComponent(m[1]) : ""; }
+
+function demo(){
+  const names = "王美玲 陳志明 林淑芬 張家豪 李雅婷 黃俊傑 吳佩珊 劉建宏 蔡宜君 楊承恩 許惠如 鄭文華 謝明哲 郭玉珍 洪偉倫 邱靜宜 曾國強 廖素娟".split(" ");
+  return names.map((n,i) => {
+    const r = {"填寫時間":"2026/12/1"+(i%9)+" 20:1"+(i%6),"單位":UNITS[i%9],"姓名":n+"（範例）","乾坤":i%2?"坤":"乾",
+      "組別":GROUPS[i%4],"手機":"","備註":i%5?"":"會晚到"};
+    ALL.forEach((k,j) => r[k] = ((i*7+j*3)%4) ? "是" : "");
+    if (!r["2/9留宿"]) r["2/10早餐"] = "";
+    return r;
+  });
+}
+
+async function load(){
+  const p = new URLSearchParams(location.search);
+  if (p.has("demo")) { rows = demo(); $("#upd").textContent = "範例資料（非真實報名）"; return render(); }
+  if (!GAS_URL) { $("#msg").textContent = "尚未設定試算表網址。加上 ?demo 可看範例畫面。"; return; }
+  const k = key();
+  if (!k) { $("#msg").textContent = "請使用承辦人專用網址（網址最後要有 #k=密碼）。"; return; }
+  try {
+    const j = await (await fetch(GAS_URL + "?action=list&k=" + encodeURIComponent(k))).json();
+    if (!j.ok) { $("#msg").textContent = j.msg === "key" ? "密碼不正確。" : "讀取失敗。"; return; }
+    rows = j.rows; $("#upd").textContent = "更新時間：" + j.now + "（每 3 分鐘自動更新）";
+    render();
+  } catch(e) { $("#msg").textContent = "讀取失敗，請檢查網路後重新整理。"; }
+}
+
+function cell(n){ return n ? `<td>${n}</td>` : `<td class="z">0</td>`; }
+function unitTable(cols){   // cols: [[標題, 篩選函式]]
+  let h = `<table><tr><th>單位</th>${cols.map(c=>`<th>${c[0]}</th>`).join("")}</tr>`;
+  const tot = cols.map(()=>0);
+  UNITS.forEach(u => {
+    const rs = rows.filter(r => r["單位"] === u);
+    h += `<tr><td>${u}</td>` + cols.map((c,i) => { const n = rs.filter(c[1]).length; tot[i]+=n; return cell(n); }).join("") + "</tr>";
+  });
+  return h + `<tr class="tot"><td>合計</td>${tot.map(n=>`<td>${n}</td>`).join("")}</tr></table>`;
+}
+
+function render(){
+  $("#msg").hidden = true; $("#main").hidden = false;
+  const c = k => rows.filter(r => yes(r,k)).length;
+  const stayQ = rows.filter(r => yes(r,"2/9留宿") && r["乾坤"]==="乾").length;
+  const stayK = rows.filter(r => yes(r,"2/9留宿") && r["乾坤"]==="坤").length;
+  $("#kpis").innerHTML = [
+    ["報名人數", rows.length, "人"], ["2/9 總彩排", c("2/9總彩排出席"), "人"], ["2/10 團拜", c("2/10團拜出席"), "人"],
+    ["2/9 留宿", stayQ+stayK, `乾 ${stayQ}・坤 ${stayK}`], ["2/9 晚餐", c("2/9晚餐"), "份"], ["2/10 午餐", c("2/10午餐"), "份"]
+  ].map(([a,b,u]) => `<div class="kpi"><small>${a}</small><b>${b}</b> <span>${u}</span></div>`).join("");
+
+  $("#tMeal").innerHTML = unitTable(MEALS.map(m => [m.replace("/","/"), r => yes(r,m)]));
+  $("#tStay").innerHTML = unitTable([["乾道", r => yes(r,"2/9留宿") && r["乾坤"]==="乾"], ["坤道", r => yes(r,"2/9留宿") && r["乾坤"]==="坤"], ["合計", r => yes(r,"2/9留宿")]]);
+  $("#tAtt").innerHTML  = unitTable(ATT.map(([k,t]) => [t, r => yes(r,k)]));
+
+  let g = `<table><tr><th>組別</th><th>報名</th>${ALL.map(k=>`<th>${k.replace("出席","")}</th>`).join("")}</tr>`;
+  const tot = [0, ...ALL.map(()=>0)];
+  GROUPS.forEach(gr => {
+    const rs = rows.filter(r => r["組別"] === gr); tot[0] += rs.length;
+    g += `<tr><td>${gr}</td>${cell(rs.length)}` + ALL.map((k,i) => { const n = rs.filter(r=>yes(r,k)).length; tot[i+1]+=n; return cell(n); }).join("") + "</tr>";
+  });
+  $("#tGroup").innerHTML = g + `<tr class="tot"><td>合計</td>${tot.map(n=>`<td>${n}</td>`).join("")}</tr></table>`;
+
+  if ($("#fU").options.length === 1) {
+    UNITS.forEach(u => $("#fU").add(new Option(u,u)));
+    GROUPS.forEach(u => $("#fG").add(new Option(u,u)));
+  }
+  list();
+}
+
+function filtered(){
+  const u = $("#fU").value, gr = $("#fG").value, x = $("#fX").value, q = $("#fQ").value.trim();
+  return rows.filter(r => (!u || r["單位"]===u) && (!gr || r["組別"]===gr) && (!x || yes(r,x)) && (!q || r["姓名"].includes(q)))
+    .sort((a,b) => UNITS.indexOf(a["單位"]) - UNITS.indexOf(b["單位"]) || GROUPS.indexOf(a["組別"]) - GROUPS.indexOf(b["組別"]));
+}
+function list(){
+  const rs = filtered();
+  $("#cnt").textContent = `共 ${rs.length} 人`;
+  const head = ["單位","姓名","乾坤","組別","手機",...ALL.map(k=>k.replace("出席","")),"備註","填寫時間"];
+  let h = `<table><tr>${head.map(x=>`<th>${x}</th>`).join("")}</tr>`;
+  rs.forEach(r => {
+    h += `<tr><td>${esc(r["單位"])}</td><td class="l">${esc(r["姓名"])}</td><td>${esc(r["乾坤"])}</td>
+      <td>${esc(r["組別"])}${r["其他組別說明"] ? "<br><small>"+esc(r["其他組別說明"])+"</small>" : ""}</td><td>${esc(r["手機"])}</td>`
+      + ALL.map(k => yes(r,k) ? `<td class="v">✔</td>` : `<td></td>`).join("")
+      + `<td class="l">${esc(r["備註"])}</td><td><small>${esc(r["修改時間"]||r["填寫時間"])}</small></td></tr>`;
+  });
+  $("#tList").innerHTML = h + "</table>";
+}
+["fU","fG","fX"].forEach(id => $("#"+id).onchange = list);
+$("#fQ").oninput = list;
+$("#csv").onclick = () => {
+  const cols = ["單位","姓名","乾坤","組別","其他組別說明","手機",...ALL,"備註","填寫時間","修改時間"];
+  const q = s => '"' + String(s ?? "").replace(/"/g,'""') + '"';
+  const body = [cols.map(q).join(",")].concat(filtered().map(r => cols.map(k => q(k==="手機" && r[k] ? "\t"+r[k] : r[k])).join(","))).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["﻿" + body], {type:"text/csv"}));
+  a.download = "116新春團拜報名名單.csv"; a.click();
+};
+load();
+setInterval(() => { if (!new URLSearchParams(location.search).has("demo")) load(); }, 180000);
+window.addEventListener("hashchange", load);
+</script>
+</body>
+</html>

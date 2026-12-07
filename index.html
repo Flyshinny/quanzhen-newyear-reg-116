@@ -155,6 +155,17 @@ button{font:inherit;cursor:pointer}
       <h2><span class="no">2</span>出席、用餐、住宿</h2>
       <p class="hint">每一場都請點「會出席」或「不出席」。</p>
 
+      <div class="day" data-key="12/19彩排出席" id="d1219">
+        <div class="dt"><b>12/19（六）第一次彩排</b><small>8:30 集合・9:00 開始</small></div>
+        <div class="yn">
+          <label class="chip"><input type="radio" name="12/19彩排出席" value="1"><span class="y">會出席</span></label>
+          <label class="chip"><input type="radio" name="12/19彩排出席" value="0"><span class="n">不出席</span></label>
+        </div>
+        <div class="sub">
+          <label class="tick"><input type="checkbox" name="12/19午餐">12/19 午餐</label>
+        </div>
+      </div>
+
       <div class="day" data-key="技術彩排出席">
         <div class="dt"><b>技術彩排</b><small>日期確定後另行通知</small></div>
         <div class="yn">
@@ -234,8 +245,12 @@ button{font:inherit;cursor:pointer}
 const GAS_URL  = "https://script.google.com/macros/s/AKfycbyGds4LNNJdO0qcNOe88I0TIMch_ltyJv2YBwIX6i-smTjZWG1VW-4CepUBII4lIYA/exec";   // 部署 Apps Script 後，把網頁應用程式網址貼在這裡
 const DEADLINE = new Date("2026-12-31T23:59:59+08:00");   // 報名截止（暫定）
 const UNITS = ["天龍","天選","至善","光輝","天如","天儲","天隆","德容","參健"];
-const DAYS  = ["技術彩排出席","1/23彩排出席","2/9總彩排出席","2/10團拜出席"];
-const TICKS = ["2/9午餐","2/9晚餐","2/9留宿","2/10早餐","2/10午餐"];
+const DAYS  = ["12/19彩排出席","技術彩排出席","1/23彩排出席","2/9總彩排出席","2/10團拜出席"];
+const TICKS = ["12/19午餐","2/9午餐","2/9晚餐","2/9留宿","2/10早餐","2/10午餐"];
+// 12/19 當天起不再詢問 12/19（修改舊報名時保留原本填的）
+const PAST1219 = new Date() >= new Date("2026-12-19T00:00:00+08:00");
+const K1219 = ["12/19彩排出席","12/19午餐"];
+let editData = null;   // 正在修改的那一份（保留 12/19 用）
 const STORE = "ny116_reg";   // 這支手機送出過的報名
 
 const $ = s => document.querySelector(s);
@@ -281,14 +296,17 @@ function collect(){
   };
   DAYS.forEach(k => d[k] = v(k) === "1" ? true : (v(k) === "0" ? false : null));
   TICKS.forEach(k => d[k] = f.querySelector(`[name="${k}"]`).checked);
+  if (PAST1219) K1219.forEach(k => d[k] = editData && typeof editData[k] === "boolean" ? editData[k] : false);
   return d;
 }
 function fill(d){
+  editData = d;
   f.reset();
   ["單位","乾坤","組別"].forEach(n => { const x = f.querySelector(`[name="${n}"][value="${d[n]}"]`); if (x) x.checked = true; });
   $("#name").value = d["姓名"]||""; $("#other").value = d["其他組別說明"]||"";
   $("#phone").value = d["手機"]||""; f.querySelector('[name="備註"]').value = d["備註"]||"";
-  DAYS.forEach(k => { const x = f.querySelector(`[name="${k}"][value="${d[k]?1:0}"]`); if (x) x.checked = true; });
+  DAYS.forEach(k => { if (typeof d[k] !== "boolean") return;
+    const x = f.querySelector(`[name="${k}"][value="${d[k]?1:0}"]`); if (x) x.checked = true; });
   refresh();
   TICKS.forEach(k => f.querySelector(`[name="${k}"]`).checked = !!d[k]);
   lastStay = !!d["2/9留宿"]; refresh();
@@ -301,7 +319,7 @@ function check(d){
   if (!d["姓名"]) bad.push("姓名");
   if (!d["乾坤"]) bad.push("乾坤");
   if (!d["組別"]) bad.push("組別");
-  if (DAYS.some(k => d[k] === null)) bad.push("場次");
+  if (DAYS.some(k => d[k] === null && !(PAST1219 && K1219.includes(k)))) bad.push("場次");
   bad.forEach(k => f.querySelector(`[data-err="${k}"]`).classList.remove("hidden"));
   if (bad.length) f.querySelector(`[data-err="${bad[0]}"]`).scrollIntoView({behavior:"smooth", block:"center"});
   return !bad.length;
@@ -309,10 +327,11 @@ function check(d){
 
 function summary(d){
   const yn = b => b ? "✅ 會出席" : "—　不出席";
-  const meals = (arr) => arr.filter(k => d[k]).map(k => k.replace(/^2\/\d+/,"")).join("、") || "不用餐";
+  const meals = (arr) => arr.filter(k => d[k]).map(k => k.replace(/^\d+\/\d+/,"")).join("、") || "不用餐";
   const rows = [
     ["單位", "全真" + d["單位"]], ["姓名", d["姓名"]], ["乾／坤", d["乾坤"] + "道"],
     ["組別", d["組別"] + (d["其他組別說明"] ? "（" + d["其他組別說明"] + "）" : "")],
+    ...(PAST1219 ? [] : [["12/19 彩排", yn(d["12/19彩排出席"]) + (d["12/19彩排出席"] ? "<br>用餐：" + meals(["12/19午餐"]) : "")]]),
     ["技術彩排", yn(d["技術彩排出席"])], ["1/23 彩排", yn(d["1/23彩排出席"])],
     ["2/9 總彩排", yn(d["2/9總彩排出席"]) + (d["2/9總彩排出席"] ? "<br>用餐：" + meals(["2/9午餐","2/9晚餐"]) + (d["2/9留宿"] ? "<br>🛏 留宿" : "") : "")],
     ["2/10 團拜", yn(d["2/10團拜出席"]) + (d["2/10團拜出席"] ? "<br>用餐：" + meals(["2/10早餐","2/10午餐"]) : "")]
@@ -320,7 +339,7 @@ function summary(d){
   if (d["手機"]) rows.push(["手機", d["手機"]]);
   if (d["備註"]) rows.push(["備註", d["備註"]]);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-  return rows.map(([a,b]) => `<tr><td>${a}</td><td>${a.startsWith("2/") || a.includes("彩排") ? b : esc(b)}</td></tr>`).join("");
+  return rows.map(([a,b]) => `<tr><td>${a}</td><td>${/^\d+\//.test(a) || a.includes("彩排") ? b : esc(b)}</td></tr>`).join("");
 }
 
 /* ===== 本機紀錄 ===== */
@@ -387,7 +406,7 @@ $("#cfGo").onclick = async () => {
   } finally { btn.disabled = false; btn.textContent = "沒問題，送出"; }
 };
 function showForm(){ $("#done").classList.add("hidden"); f.classList.remove("hidden"); }
-$("#again").onclick = () => { editing = null; f.reset(); lastStay = false; refresh(); showForm(); window.scrollTo({top:0,behavior:"smooth"}); };
+$("#again").onclick = () => { editing = null; editData = null; f.reset(); lastStay = false; refresh(); showForm(); window.scrollTo({top:0,behavior:"smooth"}); };
 $("#editLast").onclick = () => { const a = getMine(), r = a[a.length-1]; if (r) { fill(r.d); editing = r.id; } showForm(); window.scrollTo({top:0,behavior:"smooth"}); };
 
 /* ===== 啟動 ===== */
@@ -399,6 +418,7 @@ if (!GAS_URL && !qs.has("test")) {   // 還沒接上試算表 → 先顯示「�
   $("#closedText").textContent = "系統準備中，開放後會在 LINE 群組通知，請稍候。";
   $("#closed").classList.remove("hidden");
 } else if (new Date() > DEADLINE && !late) { f.classList.add("hidden"); $("#closed").classList.remove("hidden"); }
+if (PAST1219) $("#d1219").classList.add("hidden");
 refresh(); showMine();
 </script>
 </body>

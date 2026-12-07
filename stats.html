@@ -76,9 +76,9 @@ button.g{background:#fff;color:var(--red);border:2px solid var(--red)}
 const GAS_URL = "https://script.google.com/macros/s/AKfycbyGds4LNNJdO0qcNOe88I0TIMch_ltyJv2YBwIX6i-smTjZWG1VW-4CepUBII4lIYA/exec";   // 與報名網頁同一個網址
 const UNITS  = ["天龍","天選","至善","光輝","天如","天儲","天隆","德容","參健"];
 const GROUPS = ["點傳師","影音組","表演組","其他工作人員"];
-const MEALS  = ["2/9午餐","2/9晚餐","2/10早餐","2/10午餐"];
-const ATT    = [["技術彩排出席","技術彩排"],["1/23彩排出席","1/23 彩排"],["2/9總彩排出席","2/9 總彩排"],["2/10團拜出席","2/10 團拜"]];
-const ALL    = ["技術彩排出席","1/23彩排出席","2/9總彩排出席","2/9午餐","2/9晚餐","2/9留宿","2/10團拜出席","2/10早餐","2/10午餐"];
+const MEALS  = ["12/19午餐","2/9午餐","2/9晚餐","2/10早餐","2/10午餐"];
+const ATT    = [["12/19彩排出席","12/19 彩排"],["技術彩排出席","技術彩排"],["1/23彩排出席","1/23 彩排"],["2/9總彩排出席","2/9 總彩排"],["2/10團拜出席","2/10 團拜"]];
+const ALL    = ["12/19彩排出席","12/19午餐","技術彩排出席","1/23彩排出席","2/9總彩排出席","2/9午餐","2/9晚餐","2/9留宿","2/10團拜出席","2/10早餐","2/10午餐"];
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const yes = (r,k) => r[k] === "是";
@@ -128,7 +128,7 @@ function render(){
   const stayQ = rows.filter(r => yes(r,"2/9留宿") && r["乾坤"]==="乾").length;
   const stayK = rows.filter(r => yes(r,"2/9留宿") && r["乾坤"]==="坤").length;
   $("#kpis").innerHTML = [
-    ["報名人數", rows.length, "人"], ["2/9 總彩排", c("2/9總彩排出席"), "人"], ["2/10 團拜", c("2/10團拜出席"), "人"],
+    ["報名人數", rows.length, "人"], ["12/19 彩排", c("12/19彩排出席"), `午餐 ${c("12/19午餐")}`], ["2/9 總彩排", c("2/9總彩排出席"), "人"], ["2/10 團拜", c("2/10團拜出席"), "人"],
     ["2/9 留宿", stayQ+stayK, `乾 ${stayQ}・坤 ${stayK}`], ["2/9 晚餐", c("2/9晚餐"), "份"], ["2/10 午餐", c("2/10午餐"), "份"]
   ].map(([a,b,u]) => `<div class="kpi"><small>${a}</small><b>${b}</b> <span>${u}</span></div>`).join("");
 
